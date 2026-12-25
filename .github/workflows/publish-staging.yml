@@ -13,12 +13,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build local staging candidate
-        run: docker build --label org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY --label org.opencontainers.image.revision=$GITHUB_SHA -t "ghcr.io/${GITHUB_REPOSITORY,,}:staging" .
+        run: docker build --provenance=false --sbom=false --label org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY --label org.opencontainers.image.revision=$GITHUB_SHA -t "ghcr.io/${GITHUB_REPOSITORY,,}:staging" .
         shell: bash
       - uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - run: docker push "ghcr.io/${GITHUB_REPOSITORY,,}:staging"
+      - run: docker push --platform linux/amd64 "ghcr.io/${GITHUB_REPOSITORY,,}:staging"
         shell: bash
