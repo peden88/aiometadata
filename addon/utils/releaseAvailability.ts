@@ -24,6 +24,7 @@ interface ReleaseAvailability {
   hasReleaseDateData: true;
   earliestAnyReleaseDate: string | null;
   earliestHomeReleaseDate: string | null;
+  earliestDigitalReleaseDate?: string | null;
 }
 
 interface MetaWithReleaseAvailability {
@@ -65,6 +66,7 @@ function summarizeTmdbReleaseDates(releaseDates: TmdbReleaseDates | null | undef
 
   let earliestAnyReleaseDate: string | null = null;
   let earliestHomeReleaseDate: string | null = null;
+  let earliestDigitalReleaseDate: string | null = null;
 
   for (const country of results) {
     const dates = country?.release_dates;
@@ -75,6 +77,10 @@ function summarizeTmdbReleaseDates(releaseDates: TmdbReleaseDates | null | undef
       earliestAnyReleaseDate = minIsoDate(earliestAnyReleaseDate, releaseDate);
 
       const releaseType = Number(release?.type);
+      // TMDB type 4 is digital. A disc or TV date cannot establish this.
+      if (releaseType === 4) {
+        earliestDigitalReleaseDate = minIsoDate(earliestDigitalReleaseDate, releaseDate);
+      }
       if (releaseType >= 4 && releaseType <= 6) {
         earliestHomeReleaseDate = minIsoDate(earliestHomeReleaseDate, releaseDate);
       }
@@ -87,6 +93,7 @@ function summarizeTmdbReleaseDates(releaseDates: TmdbReleaseDates | null | undef
     hasReleaseDateData: true,
     earliestAnyReleaseDate,
     earliestHomeReleaseDate,
+    earliestDigitalReleaseDate,
   };
 }
 

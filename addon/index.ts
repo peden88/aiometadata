@@ -34,7 +34,7 @@ const { runWithRequestContext } = require('./lib/logBuffer.js');
 const { getSetting } = require('./lib/settingsService');
 const consola = require('consola');
 const aiCatalogLogger = consola.withTag('AICatalog');
-const { stripReleaseAvailabilityForResponse } = require('./utils/releaseAvailability');
+const { stripReleaseAvailabilityForResponse, getReleaseAvailability } = require('./utils/releaseAvailability');
 const { sendJson } = require('./utils/sendJsonText');
 
 const configApi = require('./lib/configApi');
@@ -609,7 +609,17 @@ const respond = function (req, res, data, opts?) {
   applyImageCachePrefix(data);
 
   // Jellyfin's own reads stay in the process and date films by their home release.
-  if (req.params?.forJellyfin !== '1') stripReleaseAvailabilityForResponse(data);
+  if (req.params?.forJellyfin !== '1') {
+    // An optional response header keeps the Stremio JSON contract intact.
+    // Old cached summaries have no digital date, so wait for natural refresh.
+    if (data?.meta?.type === 'movie') {
+      const digital = getReleaseAvailability(data.meta)?.earliestDigitalReleaseDate;
+      if (typeof digital === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(digital)) {
+        res.setHeader('X-AIOMetadata-Digital-Release', digital.slice(0, 10));
+      }
+    }
+    stripReleaseAvailabilityForResponse(data);
+  }
   // Jellyfin's in-process reads take the object itself.
   if (req.params?.forJellyfin !== '1' && data !== null && typeof data === 'object' && !ArrayBuffer.isView(data)) {
     return sendJson(req, res, data);
